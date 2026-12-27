@@ -8,6 +8,7 @@ h1{color:#e6c773;margin:4px}label{display:block;text-align:right;margin-top:10px
 <label>السورة<select id="su"></select></label>
 <div class="r"><label>من الآية<input id="fr" type="number" value="1" min="1"></label><label>إلى الآية<input id="to" type="number" value="5" min="1"></label></div>
 <label>القارئ<select id="rc"></select></label>
+<label>مقاس الفيديو<select id="fm"><option value="900">فيسبوك 4:5 (موصى به)</option><option value="1280">ريلز وستوري 9:16</option><option value="720">مربع 1:1</option></select></label>
 <label>صور الخلفية (مساجد، مصلّون...)<input id="im" type="file" accept="image/*" multiple></label>
 <div class="r"><button id="au">🎧 تحميل الصوت</button><button id="vd">🎬 صناعة الفيديو</button></div>
 <p id="st">جارٍ التحميل...</p><div id="out"></div><canvas id="cv" width="720" height="1280"></canvas>
@@ -26,29 +27,42 @@ $('su').onchange=()=>{$('fr').value=1;$('to').value=Math.min(5,S[$('su').value-1
 $('im').onchange=async e=>{imgs=await Promise.all([...e.target.files].map(f=>new Promise(o=>{const i=new Image();i.onload=()=>o(i);i.src=URL.createObjectURL(f)})))};
 function pick(max){const s=+$('su').value,n=S[s-1].numberOfAyahs,f=Math.min(n,Math.max(1,+$('fr').value||1)),t=Math.min(n,f+max-1,Math.max(f,+$('to').value||n));const list=[];
  if(f===1&&s!==1&&s!==9)list.push({s:1,a:1,bas:1});for(let a=f;a<=t;a++)list.push({s,a});return{s,f,t,list,name:S[s-1].name}}
-async function download(list){const F=$('rc').value,out=[];let i=0,d=0;await Promise.all([1,2,3,4,5].map(async()=>{while(i<list.length){const j=i++;out[j]=await get(`https://everyayah.com/data/${F}/${pad(list[j].s)}${pad(list[j].a)}.mp3`);say(`⬇️ ${++d} من ${list.length}`)}}));return out}
+async function download(list){const F=$('rc').value,out=[];let i=0,d=0;await Promise.all([1,2,3,4,5,6,7,8,9,10].map(async()=>{while(i<list.length){const j=i++;out[j]=await get(`https://everyayah.com/data/${F}/${pad(list[j].s)}${pad(list[j].a)}.mp3`);say(`⬇️ ${++d} من ${list.length}`)}}));return out}
 function give(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a'),p=document.createElement(blob.type.startsWith('audio')?'audio':'video');a.href=u;a.download=name;a.textContent='⬇️ حفظ '+name;p.src=u;p.controls=true;$('out').replaceChildren(a,p);say('✅ جاهز')}
 async function run(f){if(!S.length)return;$('au').disabled=$('vd').disabled=true;try{await f()}catch(e){say('❌ '+e.message)}$('au').disabled=$('vd').disabled=false}
-$('au').onclick=()=>run(async()=>{const q=pick(300);const parts=await download(q.list);give(new Blob(parts,{type:'audio/mpeg'}),`${q.name}_${q.f}-${q.t}.mp3`)});
-function draw(q,item,text,k){const g=x.createLinearGradient(0,0,0,1280);g.addColorStop(0,'#04211a');g.addColorStop(1,'#0c4a39');x.fillStyle=g;x.fillRect(0,0,720,1280);
- if(imgs.length){const m=imgs[k%imgs.length],c=Math.max(720/m.width,1280/m.height),w=m.width*c,h=m.height*c;x.drawImage(m,(720-w)/2,(1280-h)/2,w,h);x.fillStyle='rgba(0,0,0,.58)';x.fillRect(0,0,720,1280)}
- x.strokeStyle='#e6c773';x.lineWidth=3;x.strokeRect(24,24,672,1232);x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#e6c773';x.font='700 46px Amiri';x.fillText(q.name,360,130);
- x.font='700 30px Amiri';x.fillText('بصوت '+$('rc').selectedOptions[0].text,360,1130);x.fillText('أجه آجمار موريتانيا',360,1195);
- let size=60,L;do{x.font=size+'px "Amiri Quran",Amiri';L=[''];text.split(' ').forEach(w=>{const t=(L[L.length-1]+' '+w).trim();if(x.measureText(t).width>620&&L[L.length-1])L.push(w);else L[L.length-1]=t});size-=2}while(L.length*size*2>820&&size>20);
- x.fillStyle='#fffaf0';L.forEach((l,i)=>x.fillText(l,360,640+(i-(L.length-1)/2)*size*2.1));if(!item.bas){x.fillStyle='#e6c773';x.font='700 34px Amiri';x.fillText('﴿ '+item.a.toLocaleString('ar-EG')+' ﴾',360,1060)}}
+$('au').onclick=()=>run(async()=>{const q=pick(300);const parts=[];for(const f of await download(q.list))parts.push(clean(await f.arrayBuffer()));const who=$('rc').selectedOptions[0].text,title=`${q.name} (${q.f}-${q.t}) — أجا أجمار`;
+ parts.unshift(id3({TIT2:title,TPE1:who+' — Aja Ajmar',TALB:'أجا أجمار - Aja Ajmar'}));give(new Blob(parts,{type:'audio/mpeg'}),`Aja_Ajmar_${q.name}_${q.f}-${q.t}_${who}.mp3`)});
+function draw(q,item,text,k){const H=$('cv').height,g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#04211a');g.addColorStop(1,'#0c4a39');x.fillStyle=g;x.fillRect(0,0,720,H);
+ if(imgs.length){const m=imgs[k%imgs.length],put=c=>x.drawImage(m,(720-m.width*c)/2,(H-m.height*c)/2,m.width*c,m.height*c);
+  x.filter='blur(24px)';put(Math.max(720/m.width,H/m.height)*1.1);x.filter='none';put(Math.min(720/m.width,H/m.height));x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,720,H)}
+ x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.shadowColor='#000';x.shadowBlur=12;x.fillStyle='#ffd970';x.font='700 40px Amiri';x.fillText(q.name,360,55);
+ const room=H-300;let size=132,L,lh;do{x.font=size+'px "Amiri Quran",Amiri';L=[''];text.split(' ').forEach(w=>{const t=(L[L.length-1]+' '+w).trim();if(x.measureText(t).width>680&&L[L.length-1])L.push(w);else L[L.length-1]=t});lh=size*1.85;size-=3}while((L.length*lh>room||L.some(l=>x.measureText(l).width>690))&&size>18);
+ x.fillStyle='#fff';L.forEach((l,i)=>x.fillText(l,360,100+room/2+(i-(L.length-1)/2)*lh));x.fillStyle='#ffd970';
+ if(!item.bas){x.font='700 34px Amiri';x.fillText('﴿ '+item.a.toLocaleString('ar-EG')+' ﴾',360,H-170)}
+ x.font='700 34px Amiri';x.fillText('بصوت القارئ '+$('rc').selectedOptions[0].text,360,H-105);x.fillStyle='#fff';x.font='700 38px Amiri';x.fillText('أجا أجمار',360,H-48);x.shadowBlur=0}
+function clean(ab){let b=new Uint8Array(ab);if(b[0]===73&&b[1]===68&&b[2]===51)b=b.subarray(10+((b[6]&127)<<21|(b[7]&127)<<14|(b[8]&127)<<7|(b[9]&127)));
+ if(b.length>128&&b[b.length-128]===84&&b[b.length-127]===65&&b[b.length-126]===71)b=b.subarray(0,b.length-128);
+ if(b[0]===255){const v=((b[1]>>3)&3)===3,br=(v?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[b[2]>>4],sr=[44100,48000,32000][(b[2]>>2)&3]/(v?1:2),n=Math.floor((v?144:72)*br*1000/sr)+((b[2]>>1)&1);
+  if(/Xing|Info/.test(String.fromCharCode(...b.subarray(0,Math.min(n,200)))))b=b.subarray(n)}return b}
+function id3(o){const fr=Object.entries(o).map(([k,v])=>{const d=[1,255,254];for(const c of v){for(let i=0;i<c.length;i++){const n=c.charCodeAt(i);d.push(n&255,n>>8)}}const n=d.length;return[...[...k].map(c=>c.charCodeAt(0)),n>>>24,n>>16&255,n>>8&255,n&255,0,0,...d]}).flat(),n=fr.length;
+ return new Uint8Array([73,68,51,3,0,0,n>>21&127,n>>14&127,n>>7&127,n&127,...fr])}
 async function muxLib(){if(window.Mp4Muxer)return;const t=await(await get('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js')).text(),s=document.createElement('script');s.textContent=t;document.head.append(s)}
 $('vd').onclick=()=>run(async()=>{if(!window.VideoEncoder||!window.AudioEncoder)throw new Error('متصفحك لا يدعم صناعة الفيديو. استعمل Chrome حديثًا');
- await muxLib();await document.fonts.load('40px "Amiri Quran"','بسم').catch(()=>{});const q=pick(80),files=await download(q.list);
+ await muxLib();const H=+$('fm').value;$('cv').height=H;await document.fonts.load('40px "Amiri Quran"','بسم').catch(()=>{});const q=pick(80),files=await download(q.list);
  const ar=(await json(`https://api.alquran.cloud/v1/surah/${q.s}/quran-uthmani`)).ayahs.map(a=>a.text.replace(/\uFEFF/g,'').trim());
  const SR=48000,dc=new OfflineAudioContext(2,1,SR),buf=[];for(const f of files)buf.push(await dc.decodeAudioData(await f.arrayBuffer()));
  let ac={codec:'mp4a.40.2',sampleRate:SR,numberOfChannels:2,bitrate:128000},kind='aac';if(!(await AudioEncoder.isConfigSupported(ac)).supported){ac.codec='opus';kind='opus'}
- const M=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:720,height:1280},audio:{codec:kind,sampleRate:SR,numberOfChannels:2},fastStart:'in-memory',firstTimestampBehavior:'offset'});
- let err;const ve=new VideoEncoder({output:(c,m)=>M.addVideoChunk(c,m),error:e=>err=e});ve.configure({codec:'avc1.42E01F',width:720,height:1280,bitrate:2500000,framerate:2});
+ const M=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:720,height:H},audio:{codec:kind,sampleRate:SR,numberOfChannels:2},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+ let err;const ve=new VideoEncoder({output:(c,m)=>M.addVideoChunk(c,m),error:e=>err=e});ve.configure({codec:'avc1.42E01F',width:720,height:H,bitrate:2500000,framerate:1});
  const ae=new AudioEncoder({output:(c,m)=>M.addAudioChunk(c,m),error:e=>err=e});ae.configure(ac);let T=0,at=0;
  for(let k=0;k<q.list.length;k++){const it=q.list[k],b=buf[k];let text=it.bas?'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ':ar[it.a-1];if(!it.bas&&it.a===1&&q.s!==1&&q.s!==9)text=text.split(' ').slice(4).join(' ')||text;
-  draw(q,it,text,k);const d=b.duration;for(let t=0;t<d;t+=.5){const f=new VideoFrame($('cv'),{timestamp:Math.round((T+t)*1e6),duration:Math.round(Math.min(.5,d-t)*1e6)});ve.encode(f,{keyFrame:t===0});f.close()}
+  draw(q,it,text,k);const d=b.duration;for(let t=0;t<d;t+=2){const f=new VideoFrame($('cv'),{timestamp:Math.round((T+t)*1e6),duration:Math.round(Math.min(2,d-t)*1e6)});ve.encode(f,{keyFrame:t===0});f.close()}
   for(let i=0;i<b.length;i+=4800){const n=Math.min(4800,b.length-i),data=new Float32Array(n*2);data.set(b.getChannelData(0).subarray(i,i+n),0);data.set(b.getChannelData(b.numberOfChannels>1?1:0).subarray(i,i+n),n);
    const a=new AudioData({format:'f32-planar',sampleRate:SR,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(at/SR*1e6),data});at+=n;ae.encode(a);a.close()}
   T+=d;say(`⚡ صناعة ${k+1} من ${q.list.length}`);while(ve.encodeQueueSize>8||ae.encodeQueueSize>40)await sleep(5);if(err)throw err}
- await ve.flush();await ae.flush();ve.close();ae.close();if(err)throw err;M.finalize();give(new Blob([M.target.buffer],{type:'video/mp4'}),`${q.name}_${q.f}-${q.t}.mp4`)});
+ await ve.flush();await ae.flush();ve.close();ae.close();if(err)throw err;M.finalize();give(new Blob([M.target.buffer],{type:'video/mp4'}),`Aja_Ajmar_${q.name}_${q.f}-${q.t}.mp4`)});
+/* تنزيل مسبق في الخلفية حتى يكون الضغط على الزر أسرع */
+let pre;const ahead=()=>{clearTimeout(pre);pre=setTimeout(async()=>{if(!S.length||$('au').disabled)return;const F=$('rc').value,L=pick(80).list;let i=0;muxLib().catch(()=>{});
+ await Promise.all([1,2,3,4].map(async()=>{while(i<L.length&&F===$('rc').value){const c=L[i++];await get(`https://everyayah.com/data/${F}/${pad(c.s)}${pad(c.a)}.mp3`).catch(()=>{})}}))},800)};
+['su','fr','to','rc'].forEach(i=>$(i).addEventListener('change',ahead));
 </script></body></html>
