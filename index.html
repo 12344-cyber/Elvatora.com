@@ -1,94 +1,54 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مُطوِّر استوديو القرآن</title>
-<body style="font-family:sans-serif;background:#062a22;color:#fff6dc;text-align:center;padding:30px;line-height:2">
-<h2>مُطوِّر استوديو القرآن</h2><p>اختر ملف الاستوديو الحالي (.html)</p>
-<input type="file" id="f" accept=".html,.htm,.txt,text/html"><p id="m"></p>
-
-<script type="text/plain" id="head">
-(()=>{const net=window.fetch.bind(window);let db;
-const open=()=>db||(db=new Promise((ok,no)=>{const r=indexedDB.open('quran_offline',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
-const tx=async(mode,fn)=>{const d=await open();return new Promise((ok,no)=>{const q=fn(d.transaction('f',mode).objectStore('f'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})};
-window.fetch=async(u,o={})=>{if(!/everyayah|alquran\.cloud|mp3quran|fonts\.g/.test(u))return net(u,o);
- const k=(o.method||'GET')+u+((o.headers&&o.headers.Range)||'');let v;try{v=await tx('readonly',s=>s.get(k))}catch(e){}
- if(!v){const r=await net(u,o);if(!r.ok)return r;const b=await r.blob();v={b,s:r.status,n:o.method==='HEAD'?r.headers.get('content-length'):b.size};try{await tx('readwrite',s=>s.put(v,k))}catch(e){}}
- return new Response(v.b,{status:v.s,headers:{'content-length':String(v.n||0)}})}})();
-</script>
-
-<script type="text/plain" id="body">
-(()=>{
-const el=(h)=>{const d=document.createElement('div');d.innerHTML=h;return d.firstElementChild};
-const card=el(`<div class="card"><h2><b>🎧</b>تحميل صوت MP3</h2><div class="bd">
-<div class="hint">يستعمل السورة المختارة في الأعلى. اختر أي عدد من الآيات.</div>
-<div class="row"><div><label>من الآية</label><input type="number" id="aFrom" value="1" min="1"></div><div><label>إلى الآية</label><input type="number" id="aTo" placeholder="آخر السورة"></div></div>
-<label>تكرار كل آية (للحفظ)</label><input type="number" id="aRep" value="1" min="1" max="20">
-<button class="btn b2" id="aAdd" type="button">➕ أضف القارئ المختار إلى القائمة</button><div class="hint" id="aList">القارئ المختار فقط</div>
-<button class="btn b1" id="aGo" type="button">⬇️ تحميل الصوت</button>
-<audio id="aPlay" controls loop style="width:100%;margin-top:10px" class="hid"></audio></div></div>`);
-$('c2').after(card);
-let many=[];
-$('aAdd').onclick=()=>{const r=curRec();if(!r||r.eng!=='A')return status('اختر قارئًا من قائمة «آية بآية»');many.push(r);$('aList').textContent=many.map(z=>z.label).join(' ثم ')};
-function clean(ab){let b=new Uint8Array(ab);if(b[0]===73&&b[1]===68&&b[2]===51)b=b.subarray(10+((b[6]&127)<<21|(b[7]&127)<<14|(b[8]&127)<<7|(b[9]&127)));
- if(b.length>128&&b[b.length-128]===84&&b[b.length-127]===65&&b[b.length-126]===71)b=b.subarray(0,b.length-128);
- if(b[0]===255){const v1=((b[1]>>3)&3)===3,br=(v1?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[b[2]>>4],sr=[44100,48000,32000][(b[2]>>2)&3]/(v1?1:2),len=Math.floor((v1?144:72)*br*1000/sr)+((b[2]>>1)&1);
-  const h=String.fromCharCode(...b.subarray(0,Math.min(len,200)));if(/Xing|Info/.test(h))b=b.subarray(len)}return b}
-const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('تعذر التنزيل');return r.arrayBuffer()};
-$('aGo').onclick=async()=>{const b=$('aGo');b.disabled=true;try{const s=+$('surah').value,n=SURAHS[s-1][1],f=clamp(+$('aFrom').value||1,1,n),t=clamp(+$('aTo').value||n,f,n),rep=clamp(+$('aRep').value||1,1,20);
- const recs=many.length?many:[curRec()];let parts=[],name=SURAHS[s-1][0];
- if(recs[0].eng==='B'){status('⬇️ تنزيل السورة كاملة (هذه القائمة لا تقطع الآيات للصوت)');parts=[await get(recs[0].folder+pad(s)+'.mp3')]}
- else{name+='_'+f+'-'+t;for(const r of recs){const urls=[],base='https://everyayah.com/data/'+r.folder+'/';if(f===1&&s!==1&&s!==9)urls.push(base+'001001.mp3');
-  for(let a=f;a<=t;a++)for(let k=0;k<rep;k++)urls.push(base+pad(s)+pad(a)+'.mp3');
-  const out=[];let i=0,done=0;await Promise.all([0,1,2,3,4,5].map(async()=>{while(i<urls.length){const j=i++;out[j]=clean(await get(urls[j]));prog(++done/urls.length);status(`⬇️ ${r.name}: ${done} من ${urls.length}`)}}));parts.push(...out)}}
- const url=URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'})),a=document.createElement('a');a.href=url;a.download='سورة_'+name+'.mp3';a.click();
- $('aPlay').src=url;$('aPlay').classList.remove('hid');status('✅ الصوت جاهز في التنزيلات','#7CFFB2')}catch(e){status('❌ '+e.message+' — تأكد من الإنترنت','#ff6b6b')}finally{b.disabled=false}};
-
-/* صور متعددة */
-$('bgUp').multiple=true;const old=$('bgUp').onchange;MEDIA.imgs=[];
-$('bgUp').onchange=async e=>{const fs=[...e.target.files];if(fs[0]&&fs[0].type.startsWith('video')){MEDIA.imgs=[];return old(e)}
- MEDIA.vid=null;MEDIA.imgs=await Promise.all(fs.map(f=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=URL.createObjectURL(f)})));
- MEDIA.img=MEDIA.imgs[0];$('bgInfo').textContent='✅ '+fs.length+' صورة، تتبدل كل 8 ثوانٍ';drawStillSoon()};
-const cov=cover;let turboNow=false;
-cover=(im,w,h,t)=>{const L=MEDIA.imgs;if(!L.length||im!==MEDIA.img)return cov(im,w,h,turboNow?0:t);
- const i=Math.floor(t/8),a=L[i%L.length],p=L[(i+L.length-1)%L.length],k=i&&!turboNow?Math.min(1,t%8):1,z=turboNow?0:t;
- if(k<1)cov(p,p.naturalWidth,p.naturalHeight,z);x.globalAlpha=k;cov(a,a.naturalWidth,a.naturalHeight,z);x.globalAlpha=1};
-
-/* الوضع السريع */
-$('c5').querySelector('.bd').prepend(el('<div class="chk"><input type="checkbox" id="optTurbo" checked><span>⚡ صناعة سريعة (خلفية هادئة بلا ذرات ولا أشعة)</span></div>'));
-function times(tl){const T=[];let t=0;while(t<tl.T-.01){T.push(t);const fine=t<tl.C0||t>=tl.out-.5||tl.segs.some(g=>(t>=g.t0-.25&&t<g.t0+.4)||(t>=g.t1-.25&&t<g.t1+.2));
- let n=t+(fine?1/12:.5);if(!fine)tl.segs.forEach(g=>[g.t0-.25,g.t1-.25].forEach(b=>{if(b>t+.001&&b<n)n=b}));t=n}return T}
-const slow=makeVideo;
-makeVideo=async()=>{if(!$('optTurbo').checked||(MEDIA.vid&&THEMES[THEME].media))return slow();if(busy)return;busy=true;stopPlay();
- const fx=['optLight','optRays','optPulse'].map($),was=fx.map(c=>c.checked),mode=MODE;$('btnMake').disabled=$('fMake').disabled=true;$('dl').classList.add('hid');
- try{fx.forEach(c=>c.checked=false);MODE='ayah';turboNow=true;status('⏳ تنزيل وتجهيز...');await fontsReady();setFormat();await prepare();const tl=timeline(),mix=await buildMix(tl),vc=await pickVideo(),ac=await pickAudio();
-  if(!vc||!ac){busy=false;turboNow=false;return await slow()}
-  const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},audio:{codec:ac.mux,numberOfChannels:2,sampleRate:SR},firstTimestampBehavior:'offset'});
-  let err;const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e});ve.configure(vc);
-  const ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>err=e});ae.configure(ac.c);
-  for(let i=0;i<mix.length;i+=4800){const m=Math.min(4800,mix.length-i),d=new Float32Array(m*2);d.set(mix.getChannelData(0).subarray(i,i+m),0);d.set(mix.getChannelData(1).subarray(i,i+m),m);
-   const a=new AudioData({format:'f32-planar',sampleRate:SR,numberOfFrames:m,numberOfChannels:2,timestamp:Math.round(i/SR*1e6),data:d});ae.encode(a);a.close();if(ae.encodeQueueSize>30)await sleep(2)}
-  await ae.flush();ae.close();const T=times(tl);let key=-9;
-  for(let i=0;i<T.length;i++){if(err)throw err;const t=T[i],n=T[i+1]||tl.T;await renderFrame(t,tl,true);const f=new VideoFrame(cv,{timestamp:Math.round(t*1e6),duration:Math.round((n-t)*1e6)}),k=t-key>=4;if(k)key=t;ve.encode(f,{keyFrame:k});f.close();
-   while(ve.encodeQueueSize>6)await sleep(2);if(i%10===0){prog(i/T.length);status('⚡ صناعة سريعة '+Math.round(i/T.length*100)+'%');await sleep(0)}}
-  await ve.flush();ve.close();if(err)throw err;mux.finalize();done(new Blob([mux.target.buffer],{type:'video/mp4'}),'mp4',tl.T)}
- catch(e){status('❌ '+e.message,'#ff6b6b')}finally{fx.forEach((c,i)=>c.checked=was[i]);MODE=mode;turboNow=false;busy=false;$('btnMake').disabled=$('fMake').disabled=false}};
-$('btnMake').onclick=()=>makeVideo();
-
-/* واجهة أبسط */
-const adv=[$('c3'),$('c4')];adv.forEach(c=>c.classList.add('hid'));
-const more=el('<button class="btn b2" type="button">⚙️ الشكل والصور والإعدادات (اختياري)</button>');more.onclick=()=>adv.forEach(c=>c.classList.toggle('hid'));$('c5').before(more);
-
-/* الخط يعمل دون إنترنت */
-(async()=>{try{const css=await(await fetch('https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@700')).text();
- for(const m of css.matchAll(/@font-face\s*{([^}]*)}/g)){const g=r=>(m[1].match(r)||[])[1],u=g(/url\(([^)]+)\)/),fam=g(/font-family:\s*'([^']+)'/);if(!u)continue;
-  const src=URL.createObjectURL(await(await fetch(u)).blob());const ff=new FontFace(fam,`url(${src})`,{weight:g(/font-weight:\s*(\d+)/)||'400',unicodeRange:g(/unicode-range:\s*([^;]+)/)||'U+0-10FFFF'});document.fonts.add(await ff.load())}
- drawStillSoon()}catch(e){}})();
-})();
-</script>
-
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استوديو القرآن — أجه آجمار</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}body{margin:0;background:#062a22;color:#fff6dc;font-family:Amiri,serif;padding:14px;max-width:520px;margin:auto;text-align:center}
+h1{color:#e6c773;margin:4px}label{display:block;text-align:right;margin-top:10px}select,input,button{width:100%;font:700 18px Amiri,serif;padding:11px;border-radius:12px;border:1px solid #2d6654;background:#0a3d30;color:#fff}
+.r{display:flex;gap:8px}.r>*{flex:1}button{background:#e6c773;color:#14210f;margin-top:12px;border:0}button:disabled{opacity:.5}canvas{width:55%;margin-top:12px;border-radius:12px}audio,video{width:100%;margin-top:10px}a{color:#ffd970;font-size:20px;display:block;margin:10px}</style></head><body>
+<h1>استوديو القرآن الكريم</h1>
+<label>السورة<select id="su"></select></label>
+<div class="r"><label>من الآية<input id="fr" type="number" value="1" min="1"></label><label>إلى الآية<input id="to" type="number" value="5" min="1"></label></div>
+<label>القارئ<select id="rc"></select></label>
+<label>صور الخلفية (مساجد، مصلّون...)<input id="im" type="file" accept="image/*" multiple></label>
+<div class="r"><button id="au">🎧 تحميل الصوت</button><button id="vd">🎬 صناعة الفيديو</button></div>
+<p id="st">جارٍ التحميل...</p><div id="out"></div><canvas id="cv" width="720" height="1280"></canvas>
 <script>
-document.getElementById('f').onchange=async e=>{const m=document.getElementById('m');let s=await e.target.files[0].text();
- if(!s.includes('quran_studio'))return m.textContent='❌ هذا ليس ملف استوديو القرآن';
- if(s.includes('quran_offline'))return m.textContent='هذا الملف مطوَّر من قبل';
- const wrap=id=>'<scr'+'ipt>'+document.getElementById(id).textContent+'</scr'+'ipt>';
- s=s.replace('<head>',()=>'<head>'+wrap('head'));const i=s.lastIndexOf('</body>');s=s.slice(0,i)+wrap('body')+s.slice(i);
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/html'}));a.download='quran-studio-v2.html';a.textContent='⬇️ تحميل الاستوديو الجديد';a.style.cssText='color:#ffd970;font-size:22px';m.replaceChildren(a)};
+"use strict";
+const $=i=>document.getElementById(i),x=$('cv').getContext('2d'),say=m=>$('st').textContent=m,pad=n=>String(n).padStart(3,'0'),sleep=m=>new Promise(r=>setTimeout(r,m));
+let db;const open=()=>db||(db=new Promise((o,n)=>{const q=indexedDB.open('quran_v3',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>o(q.result);q.onerror=()=>n(q.error)}));
+const tx=async(m,f)=>{const d=await open();return new Promise((o,n)=>{const q=f(d.transaction('f',m).objectStore('f'));q.onsuccess=()=>o(q.result);q.onerror=()=>n(q.error)})};
+async function get(u){let b;try{b=await tx('readonly',s=>s.get(u))}catch(e){}if(b)return b;const r=await fetch(u).catch(()=>{throw new Error('لا يوجد إنترنت وهذا المقطع غير محفوظ')});if(!r.ok)throw new Error('تعذر التنزيل');b=await r.blob();try{await tx('readwrite',s=>s.put(b,u))}catch(e){}return b}
+const json=async u=>JSON.parse(await(await get(u)).text()).data;
+const REC=[["Alafasy_128kbps","مشاري العفاسي"],["MaherAlMuaiqly128kbps","ماهر المعيقلي"],["Abdul_Basit_Murattal_192kbps","عبد الباسط (مرتل)"],["Abdul_Basit_Mujawwad_128kbps","عبد الباسط (مجود)"],["Husary_128kbps","الحصري"],["Minshawy_Murattal_128kbps","المنشاوي (مرتل)"],["Minshawy_Mujawwad_192kbps","المنشاوي (مجود)"],["mahmoud_ali_al_banna_32kbps","محمود علي البنا"],["Mustafa_Ismail_48kbps","مصطفى إسماعيل"],["Mohammad_al_Tablaway_128kbps","الطبلاوي"],["Abdurrahmaan_As-Sudais_192kbps","السديس"],["Saood_ash-Shuraym_128kbps","سعود الشريم"],["Yasser_Ad-Dussary_128kbps","ياسر الدوسري"],["Nasser_Alqatami_128kbps","ناصر القطامي"],["Abu_Bakr_Ash-Shaatree_128kbps","أبو بكر الشاطري"],["Ghamadi_40kbps","سعد الغامدي"],["Hudhaify_128kbps","الحذيفي"],["Muhammad_Ayyoub_128kbps","محمد أيوب"],["Fares_Abbad_64kbps","فارس عباد"],["Hani_Rifai_192kbps","هاني الرفاعي"]];
+REC.forEach(r=>$('rc').add(new Option(r[1],r[0])));
+let S=[],imgs=[];
+json('https://api.alquran.cloud/v1/surah').then(d=>{S=d;d.forEach(s=>$('su').add(new Option(s.number+'. '+s.name,s.number)));say('اختر ثم اضغط')}).catch(e=>say(e.message));
+$('su').onchange=()=>{$('fr').value=1;$('to').value=Math.min(5,S[$('su').value-1].numberOfAyahs)};
+$('im').onchange=async e=>{imgs=await Promise.all([...e.target.files].map(f=>new Promise(o=>{const i=new Image();i.onload=()=>o(i);i.src=URL.createObjectURL(f)})))};
+function pick(max){const s=+$('su').value,n=S[s-1].numberOfAyahs,f=Math.min(n,Math.max(1,+$('fr').value||1)),t=Math.min(n,f+max-1,Math.max(f,+$('to').value||n));const list=[];
+ if(f===1&&s!==1&&s!==9)list.push({s:1,a:1,bas:1});for(let a=f;a<=t;a++)list.push({s,a});return{s,f,t,list,name:S[s-1].name}}
+async function download(list){const F=$('rc').value,out=[];let i=0,d=0;await Promise.all([1,2,3,4,5].map(async()=>{while(i<list.length){const j=i++;out[j]=await get(`https://everyayah.com/data/${F}/${pad(list[j].s)}${pad(list[j].a)}.mp3`);say(`⬇️ ${++d} من ${list.length}`)}}));return out}
+function give(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a'),p=document.createElement(blob.type.startsWith('audio')?'audio':'video');a.href=u;a.download=name;a.textContent='⬇️ حفظ '+name;p.src=u;p.controls=true;$('out').replaceChildren(a,p);say('✅ جاهز')}
+async function run(f){if(!S.length)return;$('au').disabled=$('vd').disabled=true;try{await f()}catch(e){say('❌ '+e.message)}$('au').disabled=$('vd').disabled=false}
+$('au').onclick=()=>run(async()=>{const q=pick(300);const parts=await download(q.list);give(new Blob(parts,{type:'audio/mpeg'}),`${q.name}_${q.f}-${q.t}.mp3`)});
+function draw(q,item,text,k){const g=x.createLinearGradient(0,0,0,1280);g.addColorStop(0,'#04211a');g.addColorStop(1,'#0c4a39');x.fillStyle=g;x.fillRect(0,0,720,1280);
+ if(imgs.length){const m=imgs[k%imgs.length],c=Math.max(720/m.width,1280/m.height),w=m.width*c,h=m.height*c;x.drawImage(m,(720-w)/2,(1280-h)/2,w,h);x.fillStyle='rgba(0,0,0,.58)';x.fillRect(0,0,720,1280)}
+ x.strokeStyle='#e6c773';x.lineWidth=3;x.strokeRect(24,24,672,1232);x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#e6c773';x.font='700 46px Amiri';x.fillText(q.name,360,130);
+ x.font='700 30px Amiri';x.fillText('بصوت '+$('rc').selectedOptions[0].text,360,1130);x.fillText('أجه آجمار موريتانيا',360,1195);
+ let size=60,L;do{x.font=size+'px "Amiri Quran",Amiri';L=[''];text.split(' ').forEach(w=>{const t=(L[L.length-1]+' '+w).trim();if(x.measureText(t).width>620&&L[L.length-1])L.push(w);else L[L.length-1]=t});size-=2}while(L.length*size*2>820&&size>20);
+ x.fillStyle='#fffaf0';L.forEach((l,i)=>x.fillText(l,360,640+(i-(L.length-1)/2)*size*2.1));if(!item.bas){x.fillStyle='#e6c773';x.font='700 34px Amiri';x.fillText('﴿ '+item.a.toLocaleString('ar-EG')+' ﴾',360,1060)}}
+async function muxLib(){if(window.Mp4Muxer)return;const t=await(await get('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js')).text(),s=document.createElement('script');s.textContent=t;document.head.append(s)}
+$('vd').onclick=()=>run(async()=>{if(!window.VideoEncoder||!window.AudioEncoder)throw new Error('متصفحك لا يدعم صناعة الفيديو. استعمل Chrome حديثًا');
+ await muxLib();await document.fonts.load('40px "Amiri Quran"','بسم').catch(()=>{});const q=pick(80),files=await download(q.list);
+ const ar=(await json(`https://api.alquran.cloud/v1/surah/${q.s}/quran-uthmani`)).ayahs.map(a=>a.text.replace(/\uFEFF/g,'').trim());
+ const SR=48000,dc=new OfflineAudioContext(2,1,SR),buf=[];for(const f of files)buf.push(await dc.decodeAudioData(await f.arrayBuffer()));
+ let ac={codec:'mp4a.40.2',sampleRate:SR,numberOfChannels:2,bitrate:128000},kind='aac';if(!(await AudioEncoder.isConfigSupported(ac)).supported){ac.codec='opus';kind='opus'}
+ const M=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:720,height:1280},audio:{codec:kind,sampleRate:SR,numberOfChannels:2},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+ let err;const ve=new VideoEncoder({output:(c,m)=>M.addVideoChunk(c,m),error:e=>err=e});ve.configure({codec:'avc1.42E01F',width:720,height:1280,bitrate:2500000,framerate:2});
+ const ae=new AudioEncoder({output:(c,m)=>M.addAudioChunk(c,m),error:e=>err=e});ae.configure(ac);let T=0,at=0;
+ for(let k=0;k<q.list.length;k++){const it=q.list[k],b=buf[k];let text=it.bas?'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ':ar[it.a-1];if(!it.bas&&it.a===1&&q.s!==1&&q.s!==9)text=text.split(' ').slice(4).join(' ')||text;
+  draw(q,it,text,k);const d=b.duration;for(let t=0;t<d;t+=.5){const f=new VideoFrame($('cv'),{timestamp:Math.round((T+t)*1e6),duration:Math.round(Math.min(.5,d-t)*1e6)});ve.encode(f,{keyFrame:t===0});f.close()}
+  for(let i=0;i<b.length;i+=4800){const n=Math.min(4800,b.length-i),data=new Float32Array(n*2);data.set(b.getChannelData(0).subarray(i,i+n),0);data.set(b.getChannelData(b.numberOfChannels>1?1:0).subarray(i,i+n),n);
+   const a=new AudioData({format:'f32-planar',sampleRate:SR,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(at/SR*1e6),data});at+=n;ae.encode(a);a.close()}
+  T+=d;say(`⚡ صناعة ${k+1} من ${q.list.length}`);while(ve.encodeQueueSize>8||ae.encodeQueueSize>40)await sleep(5);if(err)throw err}
+ await ve.flush();await ae.flush();ve.close();ae.close();if(err)throw err;M.finalize();give(new Blob([M.target.buffer],{type:'video/mp4'}),`${q.name}_${q.f}-${q.t}.mp4`)});
 </script></body></html>
