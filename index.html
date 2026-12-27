@@ -1,3 +1,4 @@
+
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>استوديو القرآن — أجه آجمار</title>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@700&display=swap" rel="stylesheet">
@@ -30,8 +31,8 @@ function pick(max){const s=+$('su').value,n=S[s-1].numberOfAyahs,f=Math.min(n,Ma
 async function download(list){const F=$('rc').value,out=[];let i=0,d=0;await Promise.all([1,2,3,4,5,6,7,8,9,10].map(async()=>{while(i<list.length){const j=i++;out[j]=await get(`https://everyayah.com/data/${F}/${pad(list[j].s)}${pad(list[j].a)}.mp3`);say(`⬇️ ${++d} من ${list.length}`)}}));return out}
 function give(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a'),p=document.createElement(blob.type.startsWith('audio')?'audio':'video');a.href=u;a.download=name;a.textContent='⬇️ حفظ '+name;p.src=u;p.controls=true;$('out').replaceChildren(a,p);say('✅ جاهز')}
 async function run(f){if(!S.length)return;$('au').disabled=$('vd').disabled=true;try{await f()}catch(e){say('❌ '+e.message)}$('au').disabled=$('vd').disabled=false}
-$('au').onclick=()=>run(async()=>{const q=pick(300);const parts=[];for(const f of await download(q.list))parts.push(clean(await f.arrayBuffer()));const who=$('rc').selectedOptions[0].text,title=`${q.name} (${q.f}-${q.t}) — أجا أجمار`;
- parts.unshift(id3({TIT2:title,TPE1:who+' — Aja Ajmar',TALB:'أجا أجمار - Aja Ajmar'}));give(new Blob(parts,{type:'audio/mpeg'}),`Aja_Ajmar_${q.name}_${q.f}-${q.t}_${who}.mp3`)});
+$('au').onclick=()=>run(async()=>{const q=pick(300);const parts=[];for(const f of await download(q.list))parts.push(clean(await f.arrayBuffer()));const who=$('rc').selectedOptions[0].text,title=`${q.name} (${q.f}-${q.t}) — أجه آجمار`;
+ parts.unshift(id3({TIT2:title,TPE1:who+' — Aja Ajmar',TALB:'أجه آجمار - Aja Ajmar'}));give(new Blob(parts,{type:'audio/mpeg'}),`Aja_Ajmar_${q.name}_${q.f}-${q.t}_${who}.mp3`)});
 function draw(q,item,text,k){const H=$('cv').height,g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#04211a');g.addColorStop(1,'#0c4a39');x.fillStyle=g;x.fillRect(0,0,720,H);
  if(imgs.length){const m=imgs[k%imgs.length],put=c=>x.drawImage(m,(720-m.width*c)/2,(H-m.height*c)/2,m.width*c,m.height*c);
   x.filter='blur(24px)';put(Math.max(720/m.width,H/m.height)*1.1);x.filter='none';put(Math.min(720/m.width,H/m.height));x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,720,H)}
@@ -39,7 +40,7 @@ function draw(q,item,text,k){const H=$('cv').height,g=x.createLinearGradient(0,0
  const room=H-300;let size=132,L,lh;do{x.font=size+'px "Amiri Quran",Amiri';L=[''];text.split(' ').forEach(w=>{const t=(L[L.length-1]+' '+w).trim();if(x.measureText(t).width>680&&L[L.length-1])L.push(w);else L[L.length-1]=t});lh=size*1.85;size-=3}while((L.length*lh>room||L.some(l=>x.measureText(l).width>690))&&size>18);
  x.fillStyle='#fff';L.forEach((l,i)=>x.fillText(l,360,100+room/2+(i-(L.length-1)/2)*lh));x.fillStyle='#ffd970';
  if(!item.bas){x.font='700 34px Amiri';x.fillText('﴿ '+item.a.toLocaleString('ar-EG')+' ﴾',360,H-170)}
- x.font='700 34px Amiri';x.fillText('بصوت القارئ '+$('rc').selectedOptions[0].text,360,H-105);x.fillStyle='#fff';x.font='700 38px Amiri';x.fillText('أجا أجمار',360,H-48);x.shadowBlur=0}
+ x.font='700 34px Amiri';x.fillText('بصوت القارئ '+$('rc').selectedOptions[0].text,360,H-105);x.fillStyle='#fff';x.font='700 38px Amiri';x.fillText('أجه آجمار',360,H-48);x.shadowBlur=0}
 function clean(ab){let b=new Uint8Array(ab);if(b[0]===73&&b[1]===68&&b[2]===51)b=b.subarray(10+((b[6]&127)<<21|(b[7]&127)<<14|(b[8]&127)<<7|(b[9]&127)));
  if(b.length>128&&b[b.length-128]===84&&b[b.length-127]===65&&b[b.length-126]===71)b=b.subarray(0,b.length-128);
  if(b[0]===255){const v=((b[1]>>3)&3)===3,br=(v?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[b[2]>>4],sr=[44100,48000,32000][(b[2]>>2)&3]/(v?1:2),n=Math.floor((v?144:72)*br*1000/sr)+((b[2]>>1)&1);
